@@ -1,0 +1,21 @@
+diff --git a/sdr_mcp/utils/validators.py b/sdr_mcp/utils/validators.py
+index dc45975..27358f4 100644
+--- a/sdr_mcp/utils/validators.py
++++ b/sdr_mcp/utils/validators.py
+@@ -91,10 +91,15 @@ def find_binary(name: str, install_hint: str = "") -> str:
+         f"/opt/homebrew/bin/{name}",    # macOS ARM (Homebrew)
+         f"/usr/local/bin/{name}",       # macOS Intel / Linux manual installs
+         f"/usr/bin/{name}",             # Linux system packages
++        # Windows: Victor's local tool installs
++        rf"D:\Tools\dump1090-prebuilt\Dump1090-windows-exe-main\{name}.exe",
++        rf"D:\Tools\dump1090\Dump1090-main\{name}.exe",
++        rf"D:\Tools\rtl_433\{name}.exe",
++        rf"D:\Tools\rtl-sdr\x64\{name}.exe",
+     ]
+ 
+     for p in common_paths:
+-        if os.path.isfile(p) and os.access(p, os.X_OK):
++        if os.path.isfile(p):
+             return p
+ 
+     hint = f" Install with: {install_hint}" if install_hint else ""

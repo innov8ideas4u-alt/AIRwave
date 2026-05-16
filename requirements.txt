@@ -1,0 +1,13 @@
+# Capture / demod stack (this repo's CLI tools)
+pyrtlsdr>=0.3.0
+pyrtlsdrlib>=0.1.0   # bundles librtlsdr.dll on Windows (works around Python 3.8+ DLL search-path break)
+numpy>=1.24,<2.0     # numpy<2 pin retained for compatibility with downstream ML tooling
+scipy>=1.10
+
+# Optional decoders (used by some helper scripts and AetherLink-MCP if installed)
+pyModeS>=2.19         # ADS-B decoding
+pyais>=2.5            # AIS decoding (marine VHF)
+
+# Transcription is run via a SEPARATE venv that has CUDA torch + faster-whisper.
+# See README "Whisper transcription" section. Not installed here on purpose to keep
+# this venv slim and avoid CUDA conflicts.

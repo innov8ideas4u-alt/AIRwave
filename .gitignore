@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Third-party clones (not part of this repo — install separately, see README)
+aetherlink/
+rtl-ml/
+
+# Runtime artifacts / experiments
+*.raw
+*.log
+*.iq
+captures/*.wav
+captures/*.txt
+!captures/sample_*.wav
+!captures/sample_*.txt
+
+# Local machine-specific (use .mcp.json.example as template)
+.mcp.json
+
+# Session-specific recon output
+dump1090_raw.txt
+dump1090_run.log
+rtl_433_devices.jsonl
+rtl_433_run.log
+rtl_fm_*.log
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

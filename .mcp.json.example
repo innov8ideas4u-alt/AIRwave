@@ -1,0 +1,14 @@
+{
+  "_comment": "Copy this to .mcp.json and edit the paths. Wires AetherLink-SDR-MCP into Claude Code as a project-scoped MCP server. Requires AetherLink installed; see README.",
+  "mcpServers": {
+    "aetherlink": {
+      "command": "REPLACE_WITH_PATH_TO\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "sdr_mcp.server"],
+      "cwd": "REPLACE_WITH_PATH_TO\\aetherlink",
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PATH": "PATH\\TO\\dump1090\\dir;PATH\\TO\\rtl_433\\dir;PATH\\TO\\rtl-sdr\\x64;${PATH}"
+      }
+    }
+  }
+}
