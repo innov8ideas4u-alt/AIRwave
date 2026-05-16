@@ -11,9 +11,27 @@ python sdr_listen.py 134.2M 30 am          # Aviation AM (ATIS, tower)
 Tested against a **Nooelec NESDR SMArt v5** (RTL2832U + R820T/2 tuner) on Windows, but should work on any librtlsdr-compatible dongle. Transcription uses [faster-whisper](https://github.com/SYSTRAN/faster-whisper) `large-v3` on CUDA (offloaded to a separate venv to avoid CUDA/CPU torch conflicts in the SDR venv — see `requirements.txt`).
 
 Companion tools:
+- `ism_scan.py` — scan the 315/433/915 MHz ISM bands for smart meters, weather stations, TPMS, doorbells, garage openers, any 433/915 MHz IoT device in your neighborhood. Wraps `rtl_433` with hopping + pretty summary + JSONL log.
+- `find_chatter.py` — sweep 24 likely voice frequencies (2m/70cm ham, MURS, railroad, UHF business, FRS/GMRS) and rank by voice-activity score
 - `scan_aviation.py`, `scan_wx.py` — sweep multiple known frequencies, rank by in-channel SNR
 - `diagnose_channel.py` — inspect a single frequency: is there a carrier? modulation? voice-shaped audio?
 - `patches/aetherlink-find-binary-windows.patch` — fix for [AetherLink-SDR-MCP](https://github.com/N-Erickson/AetherLink-SDR-MCP) so its `find_binary()` resolves `dump1090.exe` / `rtl_433.exe` on Windows when launched via Claude Code MCP
+
+### Smart-meter / IoT scanning (`ism_scan.py`)
+
+Walking proof: from a basement suite in SE Calgary, a 5-minute scan caught **two unencrypted Itron SCM+ smart meters** broadcasting on 915 MHz — water and gas consumption readings transmitted in the clear, no authentication. See `captures/sample_ism_detections.jsonl` (redacted) for the packet format.
+
+```powershell
+python ism_scan.py                     # 5-min hop across 315/433/915 MHz
+python ism_scan.py --duration 3600     # 1-hour log
+python ism_scan.py --duration 0        # run until Ctrl-C
+python ism_scan.py --bands 433 915     # only specific bands
+python ism_scan.py --raw               # print every packet (not summary)
+```
+
+This is **legal** to receive in Canada/US — it's broadcast on a public ISM band — but the data can identify when specific properties are occupied / active. The included gitignore excludes raw JSONL captures by default so you don't accidentally publish your neighbors' usage patterns.
+
+Requires `rtl_433.exe` installed. See https://github.com/merbanan/rtl_433.
 
 ## Install
 

@@ -20,8 +20,11 @@ rtl-ml/
 *.iq
 captures/*.wav
 captures/*.txt
+captures/*.jsonl
+captures/ism_*.jsonl
 !captures/sample_*.wav
 !captures/sample_*.txt
+!captures/sample_*.jsonl
 
 # Local machine-specific (use .mcp.json.example as template)
 .mcp.json

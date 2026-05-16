@@ -1,0 +1,2 @@
+{"time" : "2026-05-16 21:12:44", "model" : "SCMplus", "id" : "<REDACTED>", "ProtocolID" : "0x1E", "EndpointType" : "0xAB", "EndpointID" : "<REDACTED>", "Consumption" : "<REDACTED>", "Tamper" : "0x4900", "PacketCRC" : "0x2C2E", "MeterType" : "Water", "mic" : "CRC"}
+{"time" : "2026-05-16 21:13:02", "model" : "SCMplus", "id" : "<REDACTED>", "ProtocolID" : "0x1E", "EndpointType" : "0x9C", "EndpointID" : "<REDACTED>", "Consumption" : "<REDACTED>", "Tamper" : "0x0500", "PacketCRC" : "0x55CB", "MeterType" : "Gas", "mic" : "CRC"}
