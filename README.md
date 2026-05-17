@@ -1,6 +1,11 @@
-# SDRLLM-tools
+# AIRwave
 
-**Capture from an RTL-SDR, demodulate, and transcribe with Whisper — one command.**
+> *"Tonight's RF landscape is quiet, with only a few meters and a weather sensor keeping the airwaves alive. The Oregon-THGR810 thermometer reports a frigid -25°C outside, but its battery is critically low—its final whispers may be fading."*
+> — AIRwave, narrating live RF data from a $30 SDR via a local LLM
+
+**An edge-AI radio toolkit: listen to the wireless world around you, identify every device, and let an LLM narrate what's happening in plain English.**
+
+Capture from an RTL-SDR, demodulate, transcribe voice with Whisper, decode smart meters / TPMS / weather sensors with rtl_433, then feed it all to a local LLM (Ollama) for a vivid plain-English narrative. Or query any of the 11 specialized tools individually — security audit, vacancy detection, anomaly alerting, queryable RF history, and more.
 
 ```powershell
 python sdr_listen.py 100.9M 30 wbfm        # FM broadcast -> transcript
@@ -10,8 +15,8 @@ python sdr_listen.py 134.2M 30 am          # Aviation AM (ATIS, tower)
 
 Tested against a **Nooelec NESDR SMArt v5** (RTL2832U + R820T/2 tuner) on Windows, but should work on any librtlsdr-compatible dongle. Transcription uses [faster-whisper](https://github.com/SYSTRAN/faster-whisper) `large-v3` on CUDA (offloaded to a separate venv to avoid CUDA/CPU torch conflicts in the SDR venv — see `requirements.txt`).
 
-Companion tools:
-- **`narrate.py`** — **AIRwave**: feed SDR scan data to a local LLM (Ollama @ port 11535), get a plain-English narration of the RF environment. The "killer demo." Supports `--watch` continuous mode.
+The 11 tools (all stdlib-only, all consuming the same `rtl_433` JSONL format):
+- **`narrate.py`** — the AIRwave narrator. Feed SDR scan data to a local LLM (Ollama), get a plain-English paragraph describing what's happening on the air. Supports one-shot or `--watch` continuous mode with memory of prior narrations.
 - `walkthrough.py` — "walk through any room with the SDR, get a wireless device inventory" — markdown report with device labels, purposes, anomaly flags
 - `vacancy.py` — analyze 1-2 scan logs to classify smart meters as ACTIVE / SILENT / RARE (vacancy detection via consumption deltas)
 - `census.py` — 60-second neighborhood demographic summary: "~N units, M cars, K weather sensors" — fastest demo
@@ -24,9 +29,9 @@ Companion tools:
 - `diagnose_channel.py` — inspect a single frequency: is there a carrier? modulation? voice-shaped audio?
 - `patches/aetherlink-find-binary-windows.patch` — fix for [AetherLink-SDR-MCP](https://github.com/N-Erickson/AetherLink-SDR-MCP) so its `find_binary()` resolves `dump1090.exe` / `rtl_433.exe` on Windows when launched via Claude Code MCP
 
-### AIRwave — the LLM RF narrator (`narrate.py`)
+### The narrator (`narrate.py`) — the marquee demo
 
-The marquee demo. Capture-and-narrate in one command: it runs an ISM scan, aggregates everything detected into a structured state JSON, and asks a local LLM to narrate the environment in plain English. **Fully edge / no cloud required** (uses Ollama on a local host).
+Capture-and-narrate in one command: runs an ISM scan, aggregates everything detected into a structured state JSON, asks a local LLM to narrate the environment in plain English. **Fully edge / no cloud required** (Ollama on a local host).
 
 ```powershell
 python narrate.py                                  # 2-min scan + narrate
@@ -61,8 +66,8 @@ Requires `rtl_433.exe` installed. See https://github.com/merbanan/rtl_433.
 ## Install
 
 ```powershell
-git clone git@github.com:innov8ideas4u-alt/SDRLLM-tools.git
-cd SDRLLM-tools
+git clone git@github.com:innov8ideas4u-alt/AIRwave.git
+cd AIRwave
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
