@@ -1,0 +1,20 @@
+{"time": "2026-05-16 20:00:12", "model": "SCMplus", "id": 75623378, "MeterType": "Water", "Consumption": 890100}
+{"time": "2026-05-16 20:02:04", "model": "Oregon-THGR810", "id": 231, "temperature_C": 18.5, "humidity": 44, "battery_ok": 1}
+{"time": "2026-05-16 20:03:55", "model": "Acurite-Tower", "id": 4221, "temperature_C": 18.3, "humidity": 45, "battery_ok": 1}
+{"time": "2026-05-16 20:05:30", "model": "SCMplus", "id": 75733897, "MeterType": "Gas", "Consumption": 480150}
+{"time": "2026-05-16 20:08:11", "model": "Oregon-THGR810", "id": 231, "temperature_C": 18.4, "humidity": 44, "battery_ok": 1}
+{"time": "2026-05-16 20:10:42", "model": "SCMplus", "id": 75623378, "MeterType": "Water", "Consumption": 890108}
+{"time": "2026-05-16 20:12:01", "model": "Compustar-1WG3R", "id": "7FFF"}
+{"time": "2026-05-16 20:14:18", "model": "Acurite-Tower", "id": 4221, "temperature_C": 18.4, "humidity": 45, "battery_ok": 1}
+{"time": "2026-05-16 20:16:33", "model": "SCMplus", "id": 75733897, "MeterType": "Gas", "Consumption": 480154}
+{"time": "2026-05-16 20:18:50", "model": "Oregon-THGR810", "id": 231, "temperature_C": 18.4, "humidity": 43, "battery_ok": 1}
+{"time": "2026-05-16 20:20:11", "model": "SCMplus", "id": 75623378, "MeterType": "Water", "Consumption": 890116}
+{"time": "2026-05-16 20:21:44", "model": "ERT-SCM", "id": 51231902, "MeterType": "Electric", "Consumption": 22310}
+{"time": "2026-05-16 20:23:07", "model": "Acurite-Tower", "id": 4221, "temperature_C": 18.4, "humidity": 45, "battery_ok": 1}
+{"time": "2026-05-16 20:24:55", "model": "Oregon-THGR810", "id": 231, "temperature_C": 18.3, "humidity": 44, "battery_ok": 1}
+{"time": "2026-05-16 20:26:30", "model": "SCMplus", "id": 75733897, "MeterType": "Gas", "Consumption": 480158}
+{"time": "2026-05-16 20:27:42", "model": "ERT-SCM", "id": 51231902, "MeterType": "Electric", "Consumption": 22312}
+{"time": "2026-05-16 20:28:18", "model": "SCMplus", "id": 75623378, "MeterType": "Water", "Consumption": 890124}
+{"time": "2026-05-16 20:29:33", "model": "Oregon-THGR810", "id": 231, "temperature_C": 18.3, "humidity": 44, "battery_ok": 1}
+{"time": "2026-05-16 20:30:01", "model": "Acurite-Tower", "id": 4221, "temperature_C": 18.4, "humidity": 45, "battery_ok": 1}
+{"time": "2026-05-16 20:30:45", "model": "SCMplus", "id": 75623378, "MeterType": "Water", "Consumption": 890132}

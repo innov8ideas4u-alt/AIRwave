@@ -1,0 +1,7 @@
+# Approved devices — one per line, format: model/id
+# Lines starting with # are ignored.
+SCMplus/75623378
+SCMplus/76413218
+Acurite-986/1842
+Oregon-THGR810/231
+LaCrosse-TX141Bv2/88

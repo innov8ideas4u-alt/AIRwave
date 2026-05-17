@@ -1,0 +1,15 @@
+{"time": "2026-05-16 22:36:04", "model": "SCMplus", "id": 75623378, "MeterType": "Water", "Consumption": 890164, "Tamper": "0x0000"}
+{"time": "2026-05-16 22:36:51", "model": "SCMplus", "id": 76413218, "MeterType": "Gas", "Consumption": 347316, "Tamper": "0x0000"}
+{"time": "2026-05-16 22:38:12", "model": "SCMplus", "id": 75623378, "MeterType": "Water", "Consumption": 890168, "Tamper": "0x0000"}
+{"time": "2026-05-16 22:39:45", "model": "SCMplus", "id": 90011122, "MeterType": "Electric", "Consumption": 142200, "Tamper": "0x0001"}
+{"time": "2026-05-16 22:41:33", "model": "Acurite-986", "id": 1842, "channel": "1R", "temperature_C": 4.0, "battery_ok": 1}
+{"time": "2026-05-16 22:42:01", "model": "Oregon-THGR810", "id": 231, "temperature_C": -25.0, "humidity": 37, "battery_ok": 0}
+{"time": "2026-05-16 22:55:11", "model": "Honeywell", "id": 444222, "event": "motion", "battery_ok": 1}
+{"time": "2026-05-16 23:11:51", "model": "Compustar-1WG3R", "id": "7FFF"}
+{"time": "2026-05-16 23:30:00", "model": "GE-Choice", "id": 991122, "event": "open", "battery_ok": 0}
+{"time": "2026-05-16 23:46:19", "model": "Schrader", "id": "0000000", "temperature_C": -50.0, "pressure_PSI": 32.5, "battery_ok": 1}
+{"time": "2026-05-16 23:47:02", "model": "Citroen", "id": "1A2B3C", "pressure_kPa": 220, "temperature_C": 21.0, "battery_ok": 1}
+{"time": "2026-05-16 23:55:10", "model": "LaCrosse-TX141Bv2", "id": 88, "temperature_C": 22.1, "humidity": 45, "battery_ok": 1}
+{"time": "2026-05-17 00:02:18", "model": "Nexus-TH", "id": 199, "temperature_C": 19.8, "humidity": 52, "battery_ok": 1}
+{"time": "2026-05-17 00:09:44", "model": "Unknown-12345", "id": 99, "raw": "0xDEADBEEF"}
+{"time": "2026-05-17 00:14:33", "model": "Ford", "id": "FFFFFFFF", "pressure_PSI": 30.0, "temperature_C": -50.0, "battery_ok": 1}

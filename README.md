@@ -11,10 +11,13 @@ python sdr_listen.py 134.2M 30 am          # Aviation AM (ATIS, tower)
 Tested against a **Nooelec NESDR SMArt v5** (RTL2832U + R820T/2 tuner) on Windows, but should work on any librtlsdr-compatible dongle. Transcription uses [faster-whisper](https://github.com/SYSTRAN/faster-whisper) `large-v3` on CUDA (offloaded to a separate venv to avoid CUDA/CPU torch conflicts in the SDR venv — see `requirements.txt`).
 
 Companion tools:
-- **`narrate.py`** — **AIRwave**: feed SDR scan data to a local LLM (Ollama @ port 11535), get a plain-English narration of the RF environment. The "killer demo."
+- **`narrate.py`** — **AIRwave**: feed SDR scan data to a local LLM (Ollama @ port 11535), get a plain-English narration of the RF environment. The "killer demo." Supports `--watch` continuous mode.
 - `walkthrough.py` — "walk through any room with the SDR, get a wireless device inventory" — markdown report with device labels, purposes, anomaly flags
 - `vacancy.py` — analyze 1-2 scan logs to classify smart meters as ACTIVE / SILENT / RARE (vacancy detection via consumption deltas)
 - `census.py` — 60-second neighborhood demographic summary: "~N units, M cars, K weather sensors" — fastest demo
+- `rf_audit.py` — RF security audit: per-device LOW/MEDIUM/HIGH/CRITICAL risk rating with reasons + remediation hints, executive summary, optional approved-device list
+- `anomaly.py` — baseline + alert: snapshot a "normal" period as a baseline, then alert on NEW devices, MISSING devices, or anomalous behavior in subsequent scans
+- `timemachine.py` — continuous record + queryable replay. "What was on the air at 3pm last Tuesday?" Records to rolling per-hour JSONL files, queries by time / model / id with --summary mode
 - `ism_scan.py` — scan the 315/433/915 MHz ISM bands for smart meters, weather stations, TPMS, doorbells, garage openers, any 433/915 MHz IoT device in your neighborhood. Wraps `rtl_433` with hopping + pretty summary + JSONL log.
 - `find_chatter.py` — sweep 24 likely voice frequencies (2m/70cm ham, MURS, railroad, UHF business, FRS/GMRS) and rank by voice-activity score
 - `scan_aviation.py`, `scan_wx.py` — sweep multiple known frequencies, rank by in-channel SNR

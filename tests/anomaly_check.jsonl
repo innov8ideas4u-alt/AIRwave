@@ -1,0 +1,16 @@
+{"time": "2026-05-17 00:30:05", "model": "SCMplus", "id": 75623378, "MeterType": "Water", "Consumption": 890250}
+{"time": "2026-05-17 00:30:42", "model": "Acurite-Tower", "id": 4221, "temperature_C": 19.1, "humidity": 46, "battery_ok": 1}
+{"time": "2026-05-17 00:31:18", "model": "SCMplus", "id": 75623378, "MeterType": "Water", "Consumption": 890340}
+{"time": "2026-05-17 00:31:55", "model": "Unknown-Model", "id": "AABBCC", "raw": "0xdeadbeef"}
+{"time": "2026-05-17 00:32:33", "model": "SCMplus", "id": 75733897, "MeterType": "Gas", "Consumption": 480162}
+{"time": "2026-05-17 00:33:01", "model": "Compustar-1WG3R", "id": "7FFF"}
+{"time": "2026-05-17 00:33:48", "model": "ERT-SCM", "id": 51231902, "MeterType": "Electric", "Consumption": 22318}
+{"time": "2026-05-17 00:34:09", "model": "Acurite-Tower", "id": 4221, "temperature_C": 19.2, "humidity": 46, "battery_ok": 1}
+{"time": "2026-05-17 00:34:51", "model": "SCMplus", "id": 75623378, "MeterType": "Water", "Consumption": 890430}
+{"time": "2026-05-17 00:35:14", "model": "Unknown-Model", "id": "AABBCC", "raw": "0xdeadbeef"}
+{"time": "2026-05-17 00:35:42", "model": "Acurite-Tower", "id": 4221, "temperature_C": 19.2, "humidity": 46, "battery_ok": 1}
+{"time": "2026-05-17 00:36:08", "model": "SCMplus", "id": 75733897, "MeterType": "Gas", "Consumption": 480166}
+{"time": "2026-05-17 00:36:39", "model": "SCMplus", "id": 75623378, "MeterType": "Water", "Consumption": 890520}
+{"time": "2026-05-17 00:37:01", "model": "ERT-SCM", "id": 51231902, "MeterType": "Electric", "Consumption": 22320}
+{"time": "2026-05-17 00:37:15", "model": "SCMplus", "id": 75623378, "MeterType": "Water", "Consumption": 890610}
+{"time": "2026-05-17 00:37:28", "model": "Acurite-Tower", "id": 4221, "temperature_C": 19.2, "humidity": 46, "battery_ok": 1}

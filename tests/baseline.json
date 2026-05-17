@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "generated": "2026-05-16 18:28:34",
+  "source_log": "tests\\anomaly_baseline.jsonl",
+  "scan_duration_seconds": 1833.0,
+  "device_count": 6,
+  "devices": {
+    "SCMplus/75623378": {
+      "model": "SCMplus",
+      "id": 75623378,
+      "count": 5,
+      "elapsed_seconds": 1833.0,
+      "packets_per_hour": 9.819967266775778,
+      "fields": [
+        "Consumption",
+        "MeterType",
+        "id",
+        "model",
+        "time"
+      ],
+      "consumption_min": 890100,
+      "consumption_max": 890132,
+      "consumption_delta": 32,
+      "battery_ok": null,
+      "first_seen": "2026-05-16 20:00:12",
+      "last_seen": "2026-05-16 20:30:45"
+    },
+    "Oregon-THGR810/231": {
+      "model": "Oregon-THGR810",
+      "id": 231,
+      "count": 5,
+      "elapsed_seconds": 1649.0,
+      "packets_per_hour": 10.91570648878108,
+      "fields": [
+        "battery_ok",
+        "humidity",
+        "id",
+        "model",
+        "temperature_C",
+        "time"
+      ],
+      "consumption_min": null,
+      "consumption_max": null,
+      "consumption_delta": null,
+      "battery_ok": true,
+      "first_seen": "2026-05-16 20:02:04",
+      "last_seen": "2026-05-16 20:29:33"
+    },
+    "Acurite-Tower/4221": {
+      "model": "Acurite-Tower",
+      "id": 4221,
+      "count": 4,
+      "elapsed_seconds": 1566.0,
+      "packets_per_hour": 9.195402298850576,
+      "fields": [
+        "battery_ok",
+        "humidity",
+        "id",
+        "model",
+        "temperature_C",
+        "time"
+      ],
+      "consumption_min": null,
+      "consumption_max": null,
+      "consumption_delta": null,
+      "battery_ok": true,
+      "first_seen": "2026-05-16 20:03:55",
+      "last_seen": "2026-05-16 20:30:01"
+    },
+    "SCMplus/75733897": {
+      "model": "SCMplus",
+      "id": 75733897,
+      "count": 3,
+      "elapsed_seconds": 1260.0,
+      "packets_per_hour": 8.571428571428573,
+      "fields": [
+        "Consumption",
+        "MeterType",
+        "id",
+        "model",
+        "time"
+      ],
+      "consumption_min": 480150,
+      "consumption_max": 480158,
+      "consumption_delta": 8,
+      "battery_ok": null,
+      "first_seen": "2026-05-16 20:05:30",
+      "last_seen": "2026-05-16 20:26:30"
+    },
+    "Compustar-1WG3R/7FFF": {
+      "model": "Compustar-1WG3R",
+      "id": "7FFF",
+      "count": 1,
+      "elapsed_seconds": 0.0,
+      "packets_per_hour": null,
+      "fields": [
+        "id",
+        "model",
+        "time"
+      ],
+      "consumption_min": null,
+      "consumption_max": null,
+      "consumption_delta": null,
+      "battery_ok": null,
+      "first_seen": "2026-05-16 20:12:01",
+      "last_seen": "2026-05-16 20:12:01"
+    },
+    "ERT-SCM/51231902": {
+      "model": "ERT-SCM",
+      "id": 51231902,
+      "count": 2,
+      "elapsed_seconds": 358.0,
+      "packets_per_hour": 20.11173184357542,
+      "fields": [
+        "Consumption",
+        "MeterType",
+        "id",
+        "model",
+        "time"
+      ],
+      "consumption_min": 22310,
+      "consumption_max": 22312,
+      "consumption_delta": 2,
+      "battery_ok": null,
+      "first_seen": "2026-05-16 20:21:44",
+      "last_seen": "2026-05-16 20:27:42"
+    }
+  }
+}

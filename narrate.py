@@ -1,16 +1,25 @@
-"""narrate.py — AIRwave v0: AI narrator for the RF environment.
+"""narrate.py — AIRwave: AI narrator for the RF environment.
 
 Scans the airwaves (ISM bands via rtl_433), then asks a local LLM (Ollama on
 OnTopDesk @ port 11535) to narrate what's happening in plain English. The
 killer demo: turn raw RF data into "Mary in 304 just got home, ran the
 dishwasher; a Citroen pulled into the lot; weather sensor battery is dying."
 
+Two modes:
+    ONE-SHOT (default): scan, narrate, exit
+    --watch: scan + narrate every N minutes, forever, remembering prior
+             narratives so it can note changes over time
+
 Usage:
-    python narrate.py                                # 120s scan + narrate
+    python narrate.py                                # one-shot: 120s scan + narrate
     python narrate.py --duration 300                 # 5 min scan
-    python narrate.py --input captures/ism_x.jsonl   # skip scan, use existing log
+    python narrate.py --input captures/ism_x.jsonl   # skip scan, narrate existing log
     python narrate.py --model qwen2.5:14b-instruct   # different LLM
-    python narrate.py --location "Apt 3B, downtown"  # geographic context for narrator
+    python narrate.py --location "Apt 3B, downtown"  # geographic context
+
+    python narrate.py --watch                        # continuous: scan + narrate forever
+    python narrate.py --watch --interval 600         # narrate every 10 min (default)
+    python narrate.py --watch --duration 60 --interval 300  # 1-min scans every 5 min
 
 Requires:
     - rtl_433.exe + RTL-SDR connected (for new scans; --input bypasses this)
@@ -152,18 +161,30 @@ pulled into the parking lot".
 - Be specific about counts ("seven smart meters in range").
 - Don't list every device. Synthesize.
 - NPR-weather-forecast cadence: calm, observational, mildly curious.
+- In --watch mode, if previous narrations are provided, NOTICE CHANGES \
+("a new car has arrived since last time", "the freezer sensor has gone silent") \
+or note continuity ("still quiet, same as 20 minutes ago").
 - Do NOT include "/no_think" tags, instructions, or meta-commentary. \
 Just the narrative paragraph."""
 
 
-def narrate(state: dict, model: str, ollama_url: str = OLLAMA_URL) -> str:
+def narrate(state: dict, model: str, ollama_url: str = OLLAMA_URL,
+            prior_narratives: list[str] | None = None) -> str:
+    prior_section = ""
+    if prior_narratives:
+        prior_section = "\n\nPrior narratives (most recent last):\n"
+        for i, prev in enumerate(prior_narratives[-3:], 1):
+            prior_section += f"  [{i}] {prev}\n"
+        prior_section += "\nNotice any changes or continuity since these."
+
     user_prompt = (
         f"Scan timestamp: {state['timestamp']}\n"
         f"Location: {state['location']}\n"
         f"Scan duration: {state['scan_duration_seconds']}s\n"
         f"Total unique devices detected: {state['total_unique_devices']}\n"
         f"Total packets decoded: {state['total_packets']}\n\n"
-        f"Structured device data:\n```json\n{json.dumps(state, indent=2)}\n```\n\n"
+        f"Structured device data:\n```json\n{json.dumps(state, indent=2)}\n```"
+        f"{prior_section}\n\n"
         "Narrate this RF environment in 3-5 sentences. Make it vivid and human."
     )
     body = json.dumps({
@@ -188,16 +209,8 @@ def narrate(state: dict, model: str, ollama_url: str = OLLAMA_URL) -> str:
 
 
 # ── Main ─────────────────────────────────────────────────────────────────────
-def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("--duration", type=int, default=120)
-    p.add_argument("--location", default="basement suite, SE Calgary")
-    p.add_argument("--model", default=DEFAULT_MODEL)
-    p.add_argument("--input", default=None,
-                   help="Skip scan; use this existing rtl_433 JSONL log")
-    p.add_argument("--ollama-url", default=OLLAMA_URL)
-    args = p.parse_args()
-
+def one_shot(args, prior_narratives=None) -> str:
+    """Run one scan + narrate cycle. Returns the narrative text."""
     if args.input:
         log_path = Path(args.input)
         print(f"[1/3] Using existing scan log: {log_path}", flush=True)
@@ -212,7 +225,7 @@ def main():
 
     print(f"[3/3] Asking {args.model} (via Ollama) to narrate ...", flush=True)
     t0 = time.time()
-    narrative = narrate(state, args.model, args.ollama_url)
+    narrative = narrate(state, args.model, args.ollama_url, prior_narratives)
     print(f"      LLM took {time.time() - t0:.1f}s")
     print()
     print("=" * 70)
@@ -234,6 +247,70 @@ def main():
     state_path.write_text(json.dumps(state, indent=2), encoding="utf-8")
     print(f"\nSaved narrative -> {out_path.name}")
     print(f"Saved state JSON -> {state_path.name}")
+
+    return narrative
+
+
+def watch_mode(args):
+    """Loop forever: scan, narrate, log, sleep, repeat. Remember last 3 narrations."""
+    rolling_log = CAPTURES / "narrate_watch_rolling.md"
+    if not rolling_log.exists():
+        rolling_log.write_text(
+            f"# AIRwave continuous narration log — started "
+            f"{datetime.now().isoformat(timespec='seconds')}\n\n"
+            f"Location: {args.location}\n"
+            f"Model: {args.model}\n"
+            f"Scan: {args.duration}s every {args.interval}s\n\n---\n\n",
+            encoding="utf-8")
+    prior: list[str] = []
+    iteration = 0
+    try:
+        while True:
+            iteration += 1
+            print(f"\n{'#' * 70}\n# AIRwave iteration {iteration} — "
+                  f"{datetime.now().strftime('%H:%M:%S')}\n{'#' * 70}")
+            t_start = time.time()
+            narrative = one_shot(args, prior_narratives=prior)
+            prior.append(narrative)
+            prior = prior[-3:]  # keep last 3 only
+
+            with rolling_log.open("a", encoding="utf-8") as f:
+                f.write(f"## {datetime.now().isoformat(timespec='seconds')}\n\n"
+                        f"{narrative}\n\n---\n\n")
+
+            elapsed = time.time() - t_start
+            sleep_for = max(0, args.interval - elapsed)
+            if sleep_for > 0:
+                print(f"\n[zzz] sleeping {sleep_for:.0f}s until next narration "
+                      f"(next at {datetime.fromtimestamp(time.time() + sleep_for).strftime('%H:%M:%S')})")
+                time.sleep(sleep_for)
+    except KeyboardInterrupt:
+        print(f"\n\nStopped after {iteration} narrations.")
+        print(f"Rolling log: {rolling_log}")
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--duration", type=int, default=120,
+                   help="seconds per scan (default 120)")
+    p.add_argument("--interval", type=int, default=600,
+                   help="seconds between narration cycles in --watch mode (default 600 = 10 min)")
+    p.add_argument("--location", default="basement suite, SE Calgary")
+    p.add_argument("--model", default=DEFAULT_MODEL)
+    p.add_argument("--input", default=None,
+                   help="Skip scan; use this existing rtl_433 JSONL log")
+    p.add_argument("--ollama-url", default=OLLAMA_URL)
+    p.add_argument("--watch", action="store_true",
+                   help="Continuous mode: re-scan + re-narrate every --interval seconds")
+    args = p.parse_args()
+
+    if args.watch:
+        if args.input:
+            print("Note: --input ignored in --watch mode (each cycle does a fresh scan)")
+            args.input = None
+        watch_mode(args)
+    else:
+        one_shot(args)
 
 
 if __name__ == "__main__":
