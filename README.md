@@ -11,11 +11,33 @@ python sdr_listen.py 134.2M 30 am          # Aviation AM (ATIS, tower)
 Tested against a **Nooelec NESDR SMArt v5** (RTL2832U + R820T/2 tuner) on Windows, but should work on any librtlsdr-compatible dongle. Transcription uses [faster-whisper](https://github.com/SYSTRAN/faster-whisper) `large-v3` on CUDA (offloaded to a separate venv to avoid CUDA/CPU torch conflicts in the SDR venv — see `requirements.txt`).
 
 Companion tools:
+- **`narrate.py`** — **AIRwave**: feed SDR scan data to a local LLM (Ollama @ port 11535), get a plain-English narration of the RF environment. The "killer demo."
+- `walkthrough.py` — "walk through any room with the SDR, get a wireless device inventory" — markdown report with device labels, purposes, anomaly flags
+- `vacancy.py` — analyze 1-2 scan logs to classify smart meters as ACTIVE / SILENT / RARE (vacancy detection via consumption deltas)
+- `census.py` — 60-second neighborhood demographic summary: "~N units, M cars, K weather sensors" — fastest demo
 - `ism_scan.py` — scan the 315/433/915 MHz ISM bands for smart meters, weather stations, TPMS, doorbells, garage openers, any 433/915 MHz IoT device in your neighborhood. Wraps `rtl_433` with hopping + pretty summary + JSONL log.
 - `find_chatter.py` — sweep 24 likely voice frequencies (2m/70cm ham, MURS, railroad, UHF business, FRS/GMRS) and rank by voice-activity score
 - `scan_aviation.py`, `scan_wx.py` — sweep multiple known frequencies, rank by in-channel SNR
 - `diagnose_channel.py` — inspect a single frequency: is there a carrier? modulation? voice-shaped audio?
 - `patches/aetherlink-find-binary-windows.patch` — fix for [AetherLink-SDR-MCP](https://github.com/N-Erickson/AetherLink-SDR-MCP) so its `find_binary()` resolves `dump1090.exe` / `rtl_433.exe` on Windows when launched via Claude Code MCP
+
+### AIRwave — the LLM RF narrator (`narrate.py`)
+
+The marquee demo. Capture-and-narrate in one command: it runs an ISM scan, aggregates everything detected into a structured state JSON, and asks a local LLM to narrate the environment in plain English. **Fully edge / no cloud required** (uses Ollama on a local host).
+
+```powershell
+python narrate.py                                  # 2-min scan + narrate
+python narrate.py --duration 300                   # 5-min scan
+python narrate.py --input captures/ism_x.jsonl     # skip scan, narrate existing log
+python narrate.py --model qwen2.5:14b-instruct     # different LLM
+python narrate.py --location "Apt 3B, downtown"    # geographic context
+```
+
+Real example output (qwen3:14b, 15-min capture):
+
+> *"Tonight's RF landscape is quiet, with only a few meters and a weather sensor keeping the airwaves alive. The Oregon-THGR810 thermometer reports a frigid -25°C outside, but its battery is critically low—its final whispers may be fading. Water and gas meters hum steadily, their readings unchanged since last week, while three other weather sensors remain silent, their signals too faint to decode. No cars, no remotes, just the slow pulse of utility infrastructure and a frostbitten sensor holding on."*
+
+Requires Ollama running locally with a chat model (e.g., `ollama pull qwen3:14b`).
 
 ### Smart-meter / IoT scanning (`ism_scan.py`)
 
