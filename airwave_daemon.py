@@ -172,6 +172,24 @@ def api_events(
     return {"count": len(rows), "events": rows}
 
 
+@app.get("/api/models")
+def api_models():
+    """Model -> plain English, populated by airwave_identify.py. Layer one is
+    the rtl_433 decoder catalog (ground truth); `blurb` is curated or LLM-written
+    and the UI must label LLM blurbs as inferred."""
+    conn = db.connect(cfg().db_path)
+    try:
+        try:
+            rows = [dict(r) for r in conn.execute(
+                "SELECT model, protocol, catalog_name, match_quality, category, "
+                "blurb, blurb_model FROM device_models").fetchall()]
+        except Exception:                                   # noqa: BLE001
+            rows = []      # table absent until identify has been run once
+    finally:
+        conn.close()
+    return {"count": len(rows), "models": {r["model"]: r for r in rows}}
+
+
 @app.get("/api/health")
 def api_health():
     c = cfg()

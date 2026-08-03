@@ -66,6 +66,15 @@
     gap:8px; padding:3px 12px; border-bottom:1px solid rgba(36,44,54,.5); }
   .row .t { color:var(--dimmer); }
   .row .dsc { color:var(--ok); }
+  .idblock { margin-top:8px; padding-top:8px; border-top:1px solid var(--line); }
+  .idblock .what { color:var(--fg); font-size:12px; line-height:1.35; }
+  .idblock .cat { color:var(--accent); font-size:11px; text-transform:uppercase;
+                  letter-spacing:.06em; margin-top:3px; }
+  .idblock .blurb { color:var(--dim); font-size:11px; line-height:1.45; margin-top:5px; }
+  .tag { display:inline-block; font-size:9px; text-transform:uppercase;
+         letter-spacing:.07em; padding:1px 5px; border:1px solid var(--line);
+         border-radius:3px; color:var(--dimmer); vertical-align:1px; }
+  .tag.warn { color:var(--warn); border-color:var(--warn); }
   .row .m { color:var(--fg); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .row .b { color:var(--dim); text-align:right; }
 
@@ -261,6 +270,29 @@ async function refreshHealth() {
 }
 
 // ── Device board ───────────────────────────────────────────────────────────
+// The catalog name comes from rtl_433 itself and is trustworthy. The blurb is
+// either curated or written by a local LLM, so LLM ones are marked inferred and
+// a weak catalog match is marked too. Never present a guess as a fact.
+function modelBlock(model) {
+  const m = MODELS[model];
+  if (!m) return "";
+  const weak = m.match_quality && !["exact", "tokens"].includes(m.match_quality);
+  const parts = [];
+  if (m.catalog_name) {
+    parts.push(`<div class="what">${esc(m.catalog_name)}${
+      weak ? ` <span class="tag warn">approx match</span>` : ""}</div>`);
+  }
+  if (m.category && m.category !== "unclassified") {
+    parts.push(`<div class="cat">${esc(m.category)}</div>`);
+  }
+  if (m.blurb) {
+    const inferred = m.blurb_model && m.blurb_model !== "curated";
+    parts.push(`<div class="blurb">${esc(m.blurb)}${
+      inferred ? ` <span class="tag">AI guess</span>` : ""}</div>`);
+  }
+  return parts.length ? `<div class="idblock">${parts.join("")}</div>` : "";
+}
+
 function deviceCard(d) {
   const last = parseTs(d.last_seen);
   const stale = last !== null && (Date.now() - last) > STALE_MS;
@@ -278,6 +310,7 @@ function deviceCard(d) {
     <div class="kv"><span>packets</span><span>${esc(d.packet_count)}</span></div>
     <div class="kv"><span>last seen</span><span>${localTs(d.last_seen)}${
       d.last_seen ? ` <span class="unknown" style="font-style:normal">${ago(d.last_seen)}</span>` : ""}</span></div>
+    ${modelBlock(d.model)}
   </div>`;
 }
 
@@ -386,6 +419,16 @@ async function pollFeed() {
   } catch (e) { /* header already reports the outage */ }
 }
 
+// Model catalog: rtl_433's own decoder names (ground truth) plus a curated or
+// LLM-written blurb. Loaded once at boot, refreshed hourly.
+let MODELS = {};
+async function refreshModels() {
+  try {
+    const r = await getJSON("/api/models");
+    MODELS = r.models || {};
+  } catch (e) { /* board still works without it */ }
+}
+
 async function seedFeed() {
   try {
     const r = await getJSON(`/api/packets?limit=${FEED_CAP}`);
@@ -466,9 +509,11 @@ function refreshDevicesSoon() {
 // ── Boot ───────────────────────────────────────────────────────────────────
 (async function boot() {
   await refreshHealth();
+  await refreshModels();
   await Promise.all([refreshDevices(), seedFeed(), refreshEvents(), refreshScans()]);
   connectSSE();
   setInterval(refreshHealth, 5000);
+  setInterval(refreshModels, 3600000);
   setInterval(refreshDevices, 30000);
   setInterval(pollFeed, 15000);
   setInterval(refreshEvents, 30000);
