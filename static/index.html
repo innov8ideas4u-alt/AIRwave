@@ -346,7 +346,10 @@ function renderFeed() {
     try { c = JSON.parse(p.raw_json).Consumption; } catch (e) { c = undefined; }
     if (c !== undefined && c !== null) {
       const prev = seen[p.dev_key];
-      if (prev !== undefined) p._delta = NUM(c) - NUM(prev);
+      // Redacted or non-numeric readings must not produce "(NaN)".
+      if (prev !== undefined && Number.isFinite(NUM(c)) && Number.isFinite(NUM(prev))) {
+        p._delta = NUM(c) - NUM(prev);
+      }
       seen[p.dev_key] = c;
     }
   }
@@ -365,6 +368,22 @@ function pushFeed(p, atTop) {
   if (atTop) feedRows.unshift(p); else feedRows.push(p);
   if (feedRows.length > FEED_CAP) feedRows.length = FEED_CAP;
   renderFeed();
+}
+
+// The daemon's SSE hub only fires for packets IT ingests. airwave_watch.py
+// writes straight to SQLite, so the feed must also poll or it freezes at the
+// page-load snapshot while the device cards keep refreshing. Poll wins on
+// conflict; SSE stays wired for P1's daemon-run scans.
+async function pollFeed() {
+  try {
+    const r = await getJSON(`/api/packets?limit=${FEED_CAP}`);
+    const newest = r.packets.length ? r.packets[0].id : null;
+    const have = feedRows.length ? feedRows[0].id : null;
+    if (newest === have) return;
+    feedRows.length = 0;
+    r.packets.forEach((p) => feedRows.push(p));
+    renderFeed();
+  } catch (e) { /* header already reports the outage */ }
 }
 
 async function seedFeed() {
@@ -451,6 +470,8 @@ function refreshDevicesSoon() {
   connectSSE();
   setInterval(refreshHealth, 5000);
   setInterval(refreshDevices, 30000);
+  setInterval(pollFeed, 15000);
+  setInterval(refreshEvents, 30000);
 })();
 </script>
 </body>
