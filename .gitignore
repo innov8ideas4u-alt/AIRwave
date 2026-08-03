@@ -22,12 +22,22 @@ captures/*.wav
 captures/*.txt
 captures/*.jsonl
 captures/ism_*.jsonl
+# Nested captures too: `captures/*.jsonl` is a FLAT glob and does not match
+# captures/watch/*.jsonl or captures/timemachine/<date>/*.jsonl. Those hold
+# real, unredacted neighbour meter IDs and consumption readings.
+captures/**/*.jsonl
+captures/**/*.wav
 !captures/sample_*.wav
 !captures/sample_*.txt
 !captures/sample_*.jsonl
 
 # Local machine-specific (use .mcp.json.example as template)
 .mcp.json
+
+# AIRwave dashboard: local config + derived index (A5). JSONL stays canonical;
+# data/ is rebuildable with `python airwave_ingest.py --rebuild`.
+config.json
+data/
 
 # Session-specific recon output
 dump1090_raw.txt

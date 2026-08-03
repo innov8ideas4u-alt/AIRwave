@@ -1,0 +1,10 @@
+{
+  "venv_python": "D:\\Dev\\Projects\\SDR\\.venv\\Scripts\\python.exe",
+  "rtl433_dir":  "D:\\Tools\\rtl_433",
+  "data_dir":    "D:\\Dev\\Projects\\SDR\\data",
+  "captures_dir":"D:\\Dev\\Projects\\SDR\\captures",
+  "ollama_url":  "http://localhost:11535",
+  "bind_host":   "0.0.0.0",
+  "bind_port":   8787,
+  "allow_lan":   true
+}
