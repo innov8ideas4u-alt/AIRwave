@@ -51,3 +51,7 @@ rtl_fm_*.log
 .idea/
 .DS_Store
 Thumbs.db
+
+# Exports contain real neighbour device IDs and meter readings unless
+# generated with --redact. Never commit them.
+exports/
