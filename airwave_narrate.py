@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sqlite3
 import sys
 import urllib.request
@@ -23,7 +24,42 @@ from datetime import datetime, timedelta, timezone
 import airwave_config
 import airwave_db
 
-DEFAULT_MODEL = "qwen3:14b"
+# --- Backends -------------------------------------------------------------
+# NVIDIA NIM free tier is the default: a 550B nemotron costs nothing and writes
+# better prose than anything that fits in local VRAM. Ollama stays available as
+# an offline fallback for when the box has no internet.
+NIM_BASE = "https://integrate.api.nvidia.com/v1/chat/completions"
+NIM_POOL = {                      # aliases mirror E:\Sherpa\tools\reviewers\yak.py
+    "nemotron": "nvidia/nemotron-3-ultra-550b-a55b",
+    "super":    "nvidia/nemotron-3-super-120b-a12b",
+    "deepseek": "deepseek-ai/deepseek-v4-pro",
+    "glm":      "z-ai/glm-5.2",
+    "step":     "stepfun-ai/step-3.7-flash",
+    "gptoss":   "openai/gpt-oss-120b",
+}
+DEFAULT_NIM = "nemotron"
+
+# Ollama fallback only. Measured here on a one-sentence prompt: qwen3:14b never
+# finished (kept "thinking" even with think off), qwen2.5:14b-instruct 62s,
+# llama3.1:8b-instruct-q8_0 12s but ignored the system prompt entirely and
+# described the JSON schema back instead of narrating.
+DEFAULT_OLLAMA = "qwen2.5:14b-instruct"
+
+
+def nvapi_key() -> str:
+    """NVAPI_KEY from process env, falling back to HKCU\\Environment, because
+    a non-interactive shell does not always inherit user env vars."""
+    k = os.environ.get("NVAPI_KEY", "").strip()
+    if k:
+        return k
+    try:
+        import winreg
+        reg = winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment")
+        return winreg.QueryValueEx(reg, "NVAPI_KEY")[0].strip()
+    except (OSError, ImportError):
+        return ""
+
+
 TS = "%Y-%m-%d %H:%M:%S"
 
 
@@ -38,6 +74,20 @@ def parse_ts(value):
         return datetime.strptime(str(value)[:19], TS)
     except (ValueError, TypeError):
         return None
+
+
+def load_categories(conn) -> dict:
+    """Categories from airwave_identify.py, which derives them from rtl_433's
+    own decoder catalog. Ground truth beats guessing at the model string:
+    'CodeAlarm-FRDPC2002' contains no word this file could match, so the naive
+    heuristic filed three car remotes under 'other', left car_remotes empty,
+    and the narrator reported them as having disappeared."""
+    try:
+        return {r["model"]: r["category"] for r in conn.execute(
+            "SELECT model, category FROM device_models "
+            "WHERE category IS NOT NULL").fetchall()}
+    except Exception:                                       # noqa: BLE001
+        return {}      # identify has not been run yet; fall back below
 
 
 def categorize(model: str, fields: dict) -> str:
@@ -128,7 +178,7 @@ def enrich(devs: dict, now: datetime) -> dict:
     return out
 
 
-def build_state(conn, since_h: int, location: str) -> dict:
+def build_state(conn, since_h: int, location: str, top: int = 12) -> dict:
     """Current window, plus what changed against all prior history."""
     now = utcnow()
     cur = enrich(collect(conn, since_h), now)
@@ -153,8 +203,26 @@ def build_state(conn, since_h: int, location: str) -> dict:
                                    "last_seen": r["last_seen"]})
 
     by_cat: dict[str, list] = {}
+    catmap = load_categories(conn)
     for info in cur.values():
-        by_cat.setdefault(categorize(info["model"], info), []).append(info)
+        # Catalog category wins; the local heuristic is only a fallback for
+        # models identify has not seen yet. Meters keep the water/gas split
+        # because that comes from the packet's own MeterType field.
+        cat = catmap.get(info["model"])
+        local = categorize(info["model"], info)
+        if local.startswith("meter_") or not cat:
+            cat = local
+        by_cat.setdefault(cat, []).append(info)
+
+    # A 60-device dump is thousands of tokens and a 14B model just times out.
+    # Keep the busiest per category and report the remainder as a count, so the
+    # narrator still knows the true scale without reading every packet.
+    trimmed_note = {}
+    for cat, lst in by_cat.items():
+        lst.sort(key=lambda i: i.get("packets", 0), reverse=True)
+        if len(lst) > top:
+            trimmed_note[cat] = f"showing busiest {top} of {len(lst)}"
+            by_cat[cat] = lst[:top]
 
     span = conn.execute(
         "SELECT MIN(ts) a, MAX(ts) b FROM packets").fetchone()
@@ -168,14 +236,18 @@ def build_state(conn, since_h: int, location: str) -> dict:
         "index_covers": {"earliest_packet": span["a"], "latest_packet": span["b"],
                          "lifetime_devices": len(all_keys)},
         "new_since_before_window": new_devices,
+        "truncated": trimmed_note,
         "known_but_absent_this_window": missing_detail,
-        "meters_water": by_cat.get("meter_water", []),
-        "meters_gas": by_cat.get("meter_gas", []),
-        "meters_other": by_cat.get("meter_other", []),
-        "weather_sensors": by_cat.get("weather_sensor", []),
-        "tpms_sensors": by_cat.get("tpms", []),
-        "car_remotes": by_cat.get("car_remote", []),
-        "other_devices": by_cat.get("other", []),
+        # Only categories actually heard appear here. The previous version
+        # emitted a fixed set of keys, so a category with nothing in it looked
+        # like evidence those devices had vanished, and the narrator duly
+        # reported car remotes as "turned off or no longer in use" while three
+        # of them were transmitting.
+        "note_on_categories":
+            "Only categories heard in this window are listed. A category not "
+            "present here was simply not heard; do NOT claim such devices "
+            "disappeared, were switched off, or are no longer in use.",
+        "devices_by_category": {k: v for k, v in sorted(by_cat.items())},
     }
 
 
@@ -198,51 +270,96 @@ device; pick what is interesting. No preamble, no bullet points, no headings, \
 just the paragraph. Do not mention JSON, fields, or that you were given data."""
 
 
-def narrate(state: dict, model: str, ollama_url: str, timeout: int = 180) -> str:
-    body = json.dumps({
-        "model": model,
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content":
-                "Structured RF observations:\n```json\n"
-                + json.dumps(state, indent=2) + "\n```"},
-        ],
-        "stream": False,
-        "options": {"temperature": 0.7},
-    }).encode()
-    req = urllib.request.Request(
-        f"{ollama_url}/api/chat", data=body,
-        headers={"Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            payload = json.loads(r.read())
-    except Exception as e:                                  # noqa: BLE001
-        return f"[Ollama unreachable at {ollama_url}: {e}]"
-
-    msg = payload.get("message", {}) or {}
-    # Nemotron-class and reasoning models leave content empty and stream into
-    # reasoning_content. Fall back so we never print a blank narrative.
+def _extract(payload: dict) -> str:
+    """nemotron-class models stream thinking into reasoning_content and can
+    leave content empty, so never report a blank narrative without checking."""
+    msg = (payload.get("choices", [{}])[0].get("message")
+           if payload.get("choices") else payload.get("message")) or {}
     text = (msg.get("content") or "").strip()
     if not text:
         text = (msg.get("reasoning_content") or "").strip()
     if "</think>" in text:
         text = text.split("</think>", 1)[1].strip()
-    return text or "[model returned an empty narrative]"
+    return text
+
+
+def narrate(state: dict, model: str, backend: str, ollama_url: str,
+            timeout: int = 900) -> str:
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content":
+            "Structured RF observations:\n```json\n"
+            + json.dumps(state, indent=2) + "\n```\n\n"
+            # Restated after the data on purpose. Smaller models weight the
+            # tail of the prompt and will otherwise summarise the schema.
+            "Now write the narrative paragraph described in your "
+            "instructions. Describe what the radio environment DID: what "
+            "changed, what is new, what went quiet. Do not describe the "
+            "data structure, do not list field names, do not explain what "
+            "the JSON contains. Prose only, 3-6 sentences."},
+    ]
+
+    if backend == "nim":
+        key = nvapi_key()
+        if not key:
+            return "[NVAPI_KEY not found in env or HKCU\\Environment]"
+        url, headers = NIM_BASE, {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {key}",
+        }
+        body = json.dumps({
+            "model": NIM_POOL.get(model, model),
+            "messages": messages,
+            "temperature": 0.6,
+            "max_tokens": 1200,
+        }).encode()
+    else:
+        url, headers = f"{ollama_url}/api/chat", {"Content-Type": "application/json"}
+        body = json.dumps({
+            "model": model,
+            "messages": messages,
+            "stream": False,
+            "think": False,          # reasoning buys nothing; build_state analysed
+            "keep_alive": "30m",     # skip the cold VRAM load on a second run
+            "options": {"temperature": 0.7},
+        }).encode()
+
+    req = urllib.request.Request(url, data=body, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            payload = json.loads(r.read())
+    except Exception as e:                                  # noqa: BLE001
+        return f"[{backend} call failed: {e}]"
+    return _extract(payload) or "[model returned an empty narrative]"
 
 
 def main() -> int:
+    # Big models emit real typography (U+2212 minus, en dashes, degree signs).
+    # The default Windows console codepage is cp1252 and throws on them, which
+    # would lose an otherwise perfectly good narrative at the very last step.
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--since", type=int, default=24, help="window in hours")
     ap.add_argument("--location", default="basement suite, SE Calgary")
-    ap.add_argument("--model", default=DEFAULT_MODEL)
+    ap.add_argument("--backend", choices=["nim", "ollama"], default="nim",
+                    help="nim = free NVIDIA endpoints (default), ollama = local")
+    ap.add_argument("--model", "--llm", dest="model", default=None,
+                    help=f"NIM alias ({'/'.join(NIM_POOL)}) or an Ollama model")
+    ap.add_argument("--top", type=int, default=12,
+                    help="busiest N devices per category sent to the model")
     ap.add_argument("--ollama-url", default=None)
     ap.add_argument("--json", action="store_true", help="print state, skip LLM")
     ap.add_argument("--out", default=None, help="also write narrative here")
     args = ap.parse_args()
+    if args.model is None:
+        args.model = DEFAULT_NIM if args.backend == "nim" else DEFAULT_OLLAMA
 
     cfg = airwave_config.load()
     conn = airwave_db.connect(cfg.db_path)
-    state = build_state(conn, args.since, args.location)
+    state = build_state(conn, args.since, args.location, top=args.top)
 
     if args.json:
         print(json.dumps(state, indent=2))
@@ -256,8 +373,9 @@ def main() -> int:
 
     print(f">> {state['total_unique_devices']} device(s), "
           f"{state['total_packets']} packet(s) in the last {args.since}h")
-    print(f">> asking {args.model} via Ollama ...", flush=True)
-    text = narrate(state, args.model, args.ollama_url or cfg.ollama_url)
+    print(f">> asking {args.model} via {args.backend} ...", flush=True)
+    text = narrate(state, args.model, args.backend,
+                   args.ollama_url or cfg.ollama_url)
     print()
     print(text)
     if args.out:
