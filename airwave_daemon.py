@@ -190,6 +190,25 @@ def api_models():
     return {"count": len(rows), "models": {r["model"]: r for r in rows}}
 
 
+@app.get("/api/narrative")
+def api_narrative(limit: int = Query(default=1, ge=1, le=20)):
+    """Written briefs from airwave_narrate.py --save. The daemon never calls a
+    model itself; a Scheduled Task generates these, the daemon only serves the
+    latest. Empty until the first brief has run."""
+    conn = db.connect(cfg().db_path)
+    try:
+        try:
+            rows = [dict(r) for r in conn.execute(
+                "SELECT id, created, since_h, backend, model, devices, packets, "
+                "text FROM narratives ORDER BY created DESC LIMIT ?",
+                (limit,)).fetchall()]
+        except Exception:                                   # noqa: BLE001
+            rows = []      # table absent until narrate --save has been run
+    finally:
+        conn.close()
+    return {"count": len(rows), "narratives": rows}
+
+
 @app.get("/api/health")
 def api_health():
     c = cfg()

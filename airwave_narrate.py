@@ -333,6 +333,32 @@ def narrate(state: dict, model: str, backend: str, ollama_url: str,
     return _extract(payload) or "[model returned an empty narrative]"
 
 
+NARRATIVE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS narratives (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    created     TEXT NOT NULL,       -- UTC, like every other ts in this DB
+    since_h     INTEGER,
+    backend     TEXT,
+    model       TEXT,
+    devices     INTEGER,
+    packets     INTEGER,
+    text        TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_narratives_created ON narratives(created DESC);
+"""
+
+
+def save_narrative(conn, state: dict, backend: str, model: str, text: str) -> int:
+    conn.executescript(NARRATIVE_SCHEMA)
+    cur = conn.execute(
+        "INSERT INTO narratives (created, since_h, backend, model, devices, "
+        "packets, text) VALUES (?,?,?,?,?,?,?)",
+        (utcnow().strftime(TS), state.get("window_hours"), backend, model,
+         state.get("total_unique_devices"), state.get("total_packets"), text))
+    conn.commit()
+    return cur.lastrowid
+
+
 def main() -> int:
     # Big models emit real typography (U+2212 minus, en dashes, degree signs).
     # The default Windows console codepage is cp1252 and throws on them, which
@@ -353,6 +379,8 @@ def main() -> int:
     ap.add_argument("--ollama-url", default=None)
     ap.add_argument("--json", action="store_true", help="print state, skip LLM")
     ap.add_argument("--out", default=None, help="also write narrative here")
+    ap.add_argument("--save", action="store_true",
+                    help="store in the narratives table for the dashboard")
     args = ap.parse_args()
     if args.model is None:
         args.model = DEFAULT_NIM if args.backend == "nim" else DEFAULT_OLLAMA
@@ -378,6 +406,15 @@ def main() -> int:
                    args.ollama_url or cfg.ollama_url)
     print()
     print(text)
+    # A failed call returns a bracketed error string. Never store that as if it
+    # were a brief, or the dashboard greets you with a stack trace at breakfast.
+    failed = text.startswith("[") and text.endswith("]")
+    if args.save and not failed:
+        nid = save_narrative(conn, state, args.backend, args.model, text)
+        print(f"\n>> saved as narrative #{nid}")
+    elif args.save:
+        print("\n>> NOT saved: the model call failed")
+        return 1
     if args.out:
         with open(args.out, "w", encoding="utf-8") as fh:
             fh.write(text + "\n")
