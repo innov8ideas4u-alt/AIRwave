@@ -102,7 +102,12 @@ def main() -> int:
     log(f"starting continuous watch on {'/'.join(args.bands)} MHz "
         f"(hop {args.hop}s)")
     log(f"log: {log_path}")
-    proc = subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL,
+    # Keep the child's own output. Discarding it (DEVNULL) meant a failure to
+    # open the dongle looked like a silent clean exit with nothing to debug.
+    child_log = watch_dir / f"watch_{stamp}.child.log"
+    child_fh = open(child_log, "w", encoding="utf-8", errors="replace")
+    log(f"child output: {child_log}")
+    proc = subprocess.Popen(cmd, env=env, stdout=child_fh,
                             stderr=subprocess.STDOUT,
                             cwd=str(Path(__file__).parent))
     airwave_lock.write_lock(cfg.lock_path, os.getpid(), None)
