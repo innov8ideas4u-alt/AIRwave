@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, AsyncIterator
 
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -207,6 +207,40 @@ def api_narrative(limit: int = Query(default=1, ge=1, le=20)):
     finally:
         conn.close()
     return {"count": len(rows), "narratives": rows}
+
+
+@app.get("/api/export")
+def api_export(
+    since: int = Query(default=24, ge=1, le=8760),
+    all: bool = Query(default=False),
+    redact: bool = Query(default=True),
+):
+    """Generate a bundle and hand back a .zip. In-process on purpose: this
+    reads SQLite and writes files, it never touches the radio, so it is not a
+    P1 radio operation and needs no subprocess.
+
+    redact defaults to TRUE. A one-click download that quietly ships the
+    neighbours' meter IDs by default would be the wrong default."""
+    import airwave_export
+
+    c = cfg()
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    tag = "redacted" if redact else "full"
+    root = Path(c.data_dir).parent / "exports"
+    outdir = root / f"airwave_{stamp}_{tag}"
+
+    conn = db.connect(c.db_path)
+    try:
+        res = airwave_export.build_bundle(conn, None if all else since,
+                                          redact, outdir)
+    finally:
+        conn.close()
+    if not res["ok"]:
+        raise HTTPException(status_code=404, detail=res.get("reason", "nothing to export"))
+
+    zpath = airwave_export.zip_dir(outdir, root / f"{outdir.name}.zip")
+    return FileResponse(str(zpath), media_type="application/zip",
+                        filename=zpath.name)
 
 
 @app.get("/api/health")

@@ -260,6 +260,32 @@ def write_report(path: Path, devs: dict, models: dict, brief, packets,
     path.write_text("\n".join(L), encoding="utf-8")
 
 
+def build_bundle(conn, since_h: int | None, redact: bool, outdir: Path) -> dict:
+    """Generate a bundle into outdir. Importable so the daemon can serve an
+    export in-process: this touches only SQLite and the filesystem, never the
+    radio, so it does not conflict with AW-001 or spawn a subprocess."""
+    packets, models, brief = fetch(conn, since_h)
+    if not packets:
+        return {"ok": False, "reason": "no packets in that window",
+                "devices": 0, "packets": 0}
+    red = Redactor(redact)
+    devs = rollup(packets, red)
+    outdir.mkdir(parents=True, exist_ok=True)
+    window = "entire index" if since_h is None else f"last {since_h}h"
+    write_devices_csv(outdir / "devices.csv", devs, models, red)
+    write_packets_csv(outdir / "packets.csv", packets, devs, red)
+    write_report(outdir / "report.md", devs, models, brief, packets, window, red)
+    return {"ok": True, "devices": len(devs), "packets": len(packets),
+            "window": window, "redacted": redact, "dir": str(outdir)}
+
+
+def zip_dir(outdir: Path, zpath: Path) -> Path:
+    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(outdir.iterdir()):
+            z.write(f, f.name)
+    return zpath
+
+
 def main() -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -277,36 +303,25 @@ def main() -> int:
     cfg = airwave_config.load()
     conn = airwave_db.connect(cfg.db_path)
     since = None if args.all else args.since
-    packets, models, brief = fetch(conn, since)
-    if not packets:
-        print(f"nothing to export in that window (--since {args.since}); "
-              f"try --all")
-        return 1
-
-    red = Redactor(args.redact)
-    devs = rollup(packets, red)
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     tag = "redacted" if args.redact else "full"
     root = Path(args.out) if args.out else Path(cfg.data_dir).parent / "exports"
     outdir = root / f"airwave_{stamp}_{tag}"
-    outdir.mkdir(parents=True, exist_ok=True)
 
-    window = "entire index" if args.all else f"last {args.since}h"
-    write_devices_csv(outdir / "devices.csv", devs, models, red)
-    write_packets_csv(outdir / "packets.csv", packets, devs, red)
-    write_report(outdir / "report.md", devs, models, brief, packets, window, red)
+    # Same code path the daemon's Export button uses, so the two cannot drift.
+    res = build_bundle(conn, since, args.redact, outdir)
+    if not res["ok"]:
+        print(f"nothing to export in that window (--since {args.since}); try --all")
+        return 1
 
-    print(f">> {len(devs)} device(s), {len(packets)} packet(s), {window}")
+    print(f">> {res['devices']} device(s), {res['packets']} packet(s), {res['window']}")
     print(f">> {'REDACTED, safe to share' if args.redact else 'FULL, contains real device IDs'}")
     for f in sorted(outdir.iterdir()):
         print(f"   {f.name:14} {f.stat().st_size:>9,} bytes")
 
     if args.zip:
-        zpath = root / f"{outdir.name}.zip"
-        with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
-            for f in sorted(outdir.iterdir()):
-                z.write(f, f.name)
+        zpath = zip_dir(outdir, root / f"{outdir.name}.zip")
         print(f">> zipped: {zpath}")
     print(f">> {outdir}")
     conn.close()
