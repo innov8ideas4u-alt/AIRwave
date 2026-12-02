@@ -49,7 +49,7 @@ Requires Ollama running locally with a chat model (e.g., `ollama pull qwen3:14b`
 
 ### Smart-meter / IoT scanning (`ism_scan.py`)
 
-Walking proof: from a basement suite in SE Calgary, a 5-minute scan caught **two unencrypted Itron SCM+ smart meters** broadcasting on 915 MHz — water and gas consumption readings transmitted in the clear, no authentication. See `captures/sample_ism_detections.jsonl` (redacted) for the packet format.
+Walking proof: from home, a 5-minute scan caught **two unencrypted Itron SCM+ smart meters** broadcasting on 915 MHz — water and gas consumption readings transmitted in the clear, no authentication. See `captures/sample_ism_detections.jsonl` (redacted) for the packet format.
 
 ```powershell
 python ism_scan.py                     # 5-min hop across 315/433/915 MHz
@@ -94,7 +94,7 @@ The rest of this README documents the development context, kept in case it helps
 - **`aetherlink/`** — [AetherLink-SDR-MCP](https://github.com/N-Erickson/AetherLink-SDR-MCP) v0.1.3. 26 MCP tools (sdr_*, aviation_*, pager_*, marine_*, satellite_*, spectrum_*, recording_*, audio_*, ism_*). Editable install. HackRF extras skipped (no hardware yet).
 - **`rtl-ml/`** — [TrevTron/rtl-ml](https://github.com/TrevTron/rtl-ml). 96.9% accurate Random Forest classifier across 7 signal types (FM, NOAA wx, APRS, ISM, FRS/GMRS, pager, noise). Pretrained model at `rtl-ml/models/rtl_classifier_validated.pkl`.
 - **`.venv/`** — Python 3.13. numpy 1.26 (pinned <2 for rtl-ml). Bundled librtlsdr via `pyrtlsdrlib` (avoids the Windows DLL-search-path break in Python 3.8+).
-- **`.mcp.json`** — Claude Code MCP config wiring AetherLink as project-scoped server. Includes `D:\Tools\dump1090-prebuilt\...`, `D:\Tools\rtl_433`, and `D:\Tools\rtl-sdr\x64` on PATH so AetherLink's subprocess decoders find their binaries.
+- **`.mcp.json`** — Claude Code MCP config wiring AetherLink as project-scoped server. Includes `<tools>\dump1090-prebuilt\...`, `<tools>\rtl_433`, and `<tools>\rtl-sdr\x64` on PATH so AetherLink's subprocess decoders find their binaries.
 
 ## Quick smoke tests
 
@@ -116,7 +116,7 @@ python rtl-ml\src\classify_live.py --freq 98.7e6
 
 - EEPROM says `Bias Tee always on: yes` — the v5 SMArt has a built-in bias-tee. Earlier "skipped bias-tee" assumption was wrong.
 - NOT an RTL-SDR Blog V4 (V4 has R828D tuner, this has R820T/2). V4 was the planned next purchase.
-- Existing tools at `D:\Tools\`: `rtl-sdr/x64/`, `dump1090-prebuilt/`, `rtl_433/`, `sdrpp_windows_x64/`, `sdrsharp/`, `VirtualRadar/`. Zadig WinUSB driver already installed.
+- Existing tools at `<tools>\`: `rtl-sdr/x64/`, `dump1090-prebuilt/`, `rtl_433/`, `sdrpp_windows_x64/`, `sdrsharp/`, `VirtualRadar/`. Zadig WinUSB driver already installed.
 
 ## Known gaps
 
@@ -163,4 +163,4 @@ python sdr_listen.py 100.9M 30 wbfm --keep-wav  # Keep the WAV for review
 
 ## Earlier session: live recon (2026-05-15)
 
-Confirmed live aircraft tracking via `dump1090.exe` directly: 5 aircraft in 30s including C-GFDG at 6,675 ft. AetherLink's `find_binary` is patched to look in `D:\Tools\dump1090-prebuilt\Dump1090-windows-exe-main\` etc. — restart Claude Code once to pick this up and the `aviation_track_aircraft` MCP tool will work directly.
+Confirmed live aircraft tracking via `dump1090.exe` directly: 5 aircraft in 30s including C-GFDG at 6,675 ft. AetherLink's `find_binary` is patched to look in `<tools>\dump1090-prebuilt\Dump1090-windows-exe-main\` etc. — restart Claude Code once to pick this up and the `aviation_track_aircraft` MCP tool will work directly.
